@@ -1,0 +1,6 @@
+{
+  "CN": "admin",
+  "key": {"algo":"rsa","size":4096},
+  "names": [{"C":"ID","L":"","O":"system:masters","OU":"Kubernetes","ST":"Bandung"}]
+}
+

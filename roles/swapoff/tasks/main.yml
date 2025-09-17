@@ -1,0 +1,3 @@
+- name: Swapoff
+  command: swapoff -a
+  become: yes

@@ -1,0 +1,53 @@
+- name: Copy kube-scheduler-csr.json
+  template:
+    src: templates/kube-scheduler-csr.json
+    dest: /etc/kubernetes/pki/kube-scheduler-csr.json
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Generate kube-scheduler Certificate
+  shell: >
+    cfssl gencert
+    -ca=/etc/kubernetes/pki/ca.pem
+    -ca-key=/etc/kubernetes/pki/ca-key.pem
+    -config=/etc/kubernetes/pki/ca-config.json
+    -profile=kubernetes /etc/kubernetes/pki/kube-scheduler-csr.json | cfssljson -bare /etc/kubernetes/pki/kube-scheduler
+  args:
+    creates: /etc/kubernetes/pki/kube-scheduler.pem
+
+- name: Download binaries
+  get_url:
+    url: https://dl.k8s.io/{{kubernetes_version}}/bin/linux/{{cpu_arch}}/kube-scheduler
+    dest: /usr/local/bin/kube-scheduler
+    mode: '0755'
+
+- name: Create kubelet systemd unit
+  copy:
+    dest: /etc/systemd/system/kube-scheduler.service
+    content: |
+      [Unit]
+      Description=Kubernetes Scheduler
+      Documentation=https://kubernetes.io/docs/
+      After=network.target
+
+      [Service]
+      ExecStart=/usr/local/bin/kube-scheduler \
+        --kubeconfig=/etc/kubernetes/config/kubeconfig \
+        --leader-elect=true \
+        --v=2
+      Restart=always
+      StartLimitInterval=0
+      RestartSec=10
+
+      [Install]
+      WantedBy=multi-user.target
+
+- name: Enable and start Kube Scheduler
+  systemd:
+    name: kube-scheduler
+    enabled: true
+    state: restarted
+    daemon_reload: true
+  become: yes
+

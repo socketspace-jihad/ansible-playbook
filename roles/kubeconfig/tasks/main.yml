@@ -1,0 +1,4 @@
+- name: Copy Kubeconfig
+  template:
+    src: templates/kubeconfig.j2
+    dest: /etc/kubernetes/config/kubeconfig

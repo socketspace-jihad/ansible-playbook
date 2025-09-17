@@ -1,0 +1,56 @@
+- name: Copy kube-proxy-csr.json
+  template:
+    src: templates/kube-proxy-csr.json
+    dest: /etc/kubernetes/pki/kube-proxy-csr.json
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Generate kube-proxy Certificate
+  shell: >
+    cfssl gencert
+    -ca=/etc/kubernetes/pki/ca.pem
+    -ca-key=/etc/kubernetes/pki/ca-key.pem
+    -config=/etc/kubernetes/pki/ca-config.json
+    -profile=kubernetes /etc/kubernetes/pki/kube-proxy-csr.json | cfssljson -bare /etc/kubernetes/pki/kube-proxy
+  args:
+    creates: /etc/kubernetes/pki/kube-proxy.pem
+
+- name: Download binaries
+  get_url:
+    url: https://dl.k8s.io/{{kubernetes_version}}/bin/linux/{{cpu_arch}}/kube-proxy
+    dest: /usr/local/bin/kube-proxy
+    mode: '0755'
+
+- name: Create kubelet systemd unit
+  copy:
+    dest: /etc/systemd/system/kube-proxy.service
+    content: |
+      [Unit]
+      Description=Kubernetes Kube-Proxy
+      Documentation=https://kubernetes.io/docs/concepts/services-networking/kube-proxy/
+      After=network.target
+
+      [Service]
+      ExecStart=/usr/local/bin/kube-proxy \
+        --cluster-cidr=10.244.0.0/16 \
+        --kubeconfig=/etc/kubernetes/config/kubeconfig \
+        --proxy-mode=iptables \
+        --v=2
+
+      Restart=always
+      RestartSec=5
+      LimitNOFILE=65536
+
+      [Install]
+      WantedBy=multi-user.target
+
+- name: Enable and start Kube proxy
+  systemd:
+    name: kube-proxy
+    enabled: true
+    state: restarted
+    daemon_reload: true
+  become: yes
+
+

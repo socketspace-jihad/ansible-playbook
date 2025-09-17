@@ -1,0 +1,79 @@
+- name: Install dependencies
+  apt:
+    name:
+      - curl
+      - gnupg2
+      - software-properties-common
+      - apt-transport-https
+      - ca-certificates
+    state: present
+    update_cache: yes
+
+- name: Add Kubernetes apt key
+  apt_key:
+    url: https://packages.cloud.google.com/apt/doc/apt-key.gpg
+    state: present
+
+- name: Download latest crictl
+  get_url:
+    url: https://github.com/kubernetes-sigs/cri-tools/releases/download/{{crictl_version}}/crictl-{{crictl_version}}-linux-{{cpu_arch}}.tar.gz
+    dest: /tmp/crictl.tar.gz
+
+- name: Extract crictl
+  unarchive:
+    src: /tmp/crictl.tar.gz
+    dest: /usr/local/bin
+    remote_src: yes
+
+- name: crictl config
+  template:
+    src: templates/crictl.yml
+    dest: /etc/crictl.yml
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Download latest containerd release
+  get_url:
+    url: https://github.com/containerd/containerd/releases/download/v{{containerd_version}}/containerd-{{containerd_version}}-linux-{{cpu_arch}}.tar.gz
+    dest: /tmp/containerd.tar.gz
+
+- name: Extract containerd
+  unarchive:
+    src: /tmp/containerd.tar.gz
+    dest: /usr/local/
+    remote_src: yes
+
+- name: Copy containerd systemd service
+  copy:
+    content: |
+      [Unit]
+      Description=containerd container runtime
+      Documentation=https://containerd.io
+      After=network.target
+
+      [Service]
+      ExecStart=/usr/local/bin/containerd
+      Restart=always
+      RestartSec=5
+      Delegate=yes
+      KillMode=process
+      LimitNOFILE=1048576
+      LimitNPROC=infinity
+      LimitCORE=infinity
+      TasksMax=infinity
+
+      [Install]
+      WantedBy=multi-user.target
+    dest: /etc/systemd/system/containerd.service
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Reload systemd and start containerd
+  systemd:
+    daemon_reload: yes
+    name: containerd
+    enabled: yes
+    state: started
+

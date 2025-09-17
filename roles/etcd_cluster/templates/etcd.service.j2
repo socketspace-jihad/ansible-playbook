@@ -1,0 +1,21 @@
+[Unit]
+Description=etcd key-value store
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/etcd \
+  --name={{ etcd_name }} \
+  --initial-advertise-peer-urls={{ etcd_initial_advertise_peer_urls }} \
+  --listen-peer-urls={{ etcd_listen_peer_urls }} \
+  --listen-client-urls={{ etcd_listen_client_urls }} \
+  --advertise-client-urls={{ etcd_advertise_client_urls }} \
+  --initial-cluster={{ etcd_initial_cluster }} \
+  --initial-cluster-state=new \
+  --data-dir={{ etcd_data_dir }}
+Restart=always
+RestartSec=5
+LimitNOFILE=40000
+
+[Install]
+WantedBy=multi-user.target
+

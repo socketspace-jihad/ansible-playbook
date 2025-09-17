@@ -1,0 +1,29 @@
+- name: Install workers components
+  hosts:
+    - jihad_pc_workers_eth_k8s_workers
+  vars:
+    cfssl_version: 1.6.5
+    cpu_arch: amd64
+    cluster_name: blazing-cluster
+    kubernetes_version: v1.33.1
+    kube_bin_dir: /usr/local/bin
+    crictl_version: v1.34.0
+    containerd_version: 2.1.4
+    control_plane_hosts: "{{groups['jihad_pc_workers_eth_k8s_control_plane'][0]}}"
+    root_ca_cert: generated/ca.pem
+    root_ca_key: generated/ca-key.pem
+    root_ca_config: generated/ca-config.json
+    cni_version: v1.8.0
+    runc_version: v1.3.1
+  roles:
+    - swapoff
+    - runc
+    - containerd_crio
+    - cni
+    - cfssl
+    - kubernetes_folder
+    - ca_root_cert_workers
+    - kubeconfig
+    - kube_proxy
+    - kubelet
+  become: true

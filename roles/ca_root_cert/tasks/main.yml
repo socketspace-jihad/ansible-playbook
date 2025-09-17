@@ -1,0 +1,26 @@
+- name: Copy ca-config.json and ca-csr.json to remote addr
+  template:
+    src: "{{item}}"
+    dest: "/etc/kubernetes/pki/{{item}}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - ca-config.json
+    - ca-csr.json
+
+- name: Generate CA
+  shell: >
+    cfssl gencert -initca /etc/kubernetes/pki/ca-csr.json | cfssljson -bare /etc/kubernetes/pki/ca
+  args:
+    creates: /etc/kubernetes/pki/ca.pem
+
+- name: Fetch to local for generated CA
+  fetch:
+    src: /etc/kubernetes/pki/{{item}}
+    dest: generated/{{item}}
+    flat: true
+  loop:
+    - ca-config.json
+    - ca.pem
+    - ca-key.pem

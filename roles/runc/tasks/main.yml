@@ -1,0 +1,5 @@
+- name: Add runc
+  get_url:
+    url: https://github.com/opencontainers/runc/releases/download/{{runc_version}}/runc.{{cpu_arch}}
+    dest: /usr/bin/runc
+    mode: '0755'

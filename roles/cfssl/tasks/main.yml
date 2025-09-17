@@ -1,0 +1,10 @@
+- name: Download cfssl
+  get_url:
+    url: https://github.com/cloudflare/cfssl/releases/download/v{{cfssl_version}}/cfssl_{{cfssl_version}}_linux_{{cpu_arch}}
+    dest: /usr/local/bin/cfssl
+    mode: '0755'
+- name: Download cfssljson
+  get_url:
+    url: https://github.com/cloudflare/cfssl/releases/download/v{{cfssl_version}}/cfssljson_{{cfssl_version}}_linux_{{cpu_arch}}
+    dest: /usr/local/bin/cfssljson
+    mode: '0755'

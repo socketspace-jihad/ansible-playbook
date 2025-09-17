@@ -1,0 +1,32 @@
+- name: Install control_plane components
+  hosts:
+    - jihad_pc_workers_eth_k8s_control_plane
+  become: yes
+  vars:
+    etcd_version: 3.6.4
+    etcd_nodes: "{{ groups['jihad_pc_workers_eth_k8s_control_plane'] }}"
+    cfssl_version: 1.6.5
+    cpu_arch: amd64
+    cluster_name: blazing-cluster
+    kubernetes_version: v1.33.1
+    kube_bin_dir: /usr/local/bin
+    crictl_version: v1.34.0
+    containerd_version: 2.1.4
+    control_plane_hosts: "{{groups['jihad_pc_workers_eth_k8s_control_plane'][0]}}"
+    cni_version: v1.8.0
+  roles:
+    - swapoff
+    - containerd_crio
+    - cni
+    - etcd_cluster
+    - cfssl
+    - kubernetes_folder
+    - ca_root_cert
+    - control_plane_cert
+    - kubeconfig
+    - kube_apiserver
+    - kube_controller_manager
+    - kube_scheduler
+    - kube_proxy
+    - kubelet
+    - kubectl

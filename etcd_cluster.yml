@@ -1,0 +1,9 @@
+- name: Install etcd_master
+  hosts:
+    - jihad_pc_workers_eth_etcd
+  become: yes
+  vars:
+    etcd_version: 3.6.4
+    etcd_nodes: "{{ groups['jihad_pc_workers_eth_etcd'] }}"
+  roles:
+    - etcd_cluster

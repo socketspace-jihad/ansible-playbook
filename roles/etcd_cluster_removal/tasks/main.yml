@@ -1,0 +1,22 @@
+- name: Stop etcd service
+  systemd:
+    name: etcd
+    state: stopped
+    enabled: yes
+  become: true
+
+- name: Get all file inside /var/lib/etcd
+  find:
+    path: /var/lib/etcd
+    file_type: any
+    hidden: yes
+  register: files
+
+- name: Remove /var/lib/etcd/*
+  file:
+    path: "{{item.path}}"
+    state: absent
+  with_items: "{{ files.files }}"
+  loop_control:
+    label: "{{item.path}}"
+  become: true

@@ -1,0 +1,20 @@
+[jihad_pc_workers_wifi]
+worker1 ansible_host=192.168.100.20 ansible_user=vboxuser
+
+
+[jihad_pc_workers_eth_etcd]
+worker1 ansible_host=192.169.1.4 ansible_user=vboxuser ansible_password=programmer21 ansible_become_password=programmer21
+worker2 ansible_host=192.169.1.5 ansible_user=vboxuser ansible_password=programmer21 ansible_become_password=programmer21
+worker3 ansible_host=192.169.1.6 ansible_user=vboxuser ansible_password=programmer21 ansible_become_password=programmer21
+worker4 ansible_host=192.169.1.7 ansible_user=vboxuser ansible_password=programmer21 ansible_become_password=programmer21
+worker5 ansible_host=192.169.1.8 ansible_user=vboxuser ansible_password=programmer21 ansible_become_password=programmer21
+
+
+[jihad_pc_workers_eth_k8s_control_plane]
+control_plane_1 ansible_host=192.169.1.4 ansible_user=vboxuser ansible_password=programmer21 ansible_become_password=programmer21
+
+[jihad_pc_workers_eth_k8s_workers]
+worker1 ansible_host=192.169.1.5 ansible_user=vboxuser ansible_password=programmer21 ansible_become_password=programmer21
+worker2 ansible_host=192.169.1.6 ansible_user=vboxuser ansible_password=programmer21 ansible_become_password=programmer21
+worker3 ansible_host=192.169.1.7 ansible_user=vboxuser ansible_password=programmer21 ansible_become_password=programmer21
+worker4 ansible_host=192.169.1.8 ansible_user=vboxuser ansible_password=programmer21 ansible_become_password=programmer21

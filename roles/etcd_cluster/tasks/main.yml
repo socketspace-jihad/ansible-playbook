@@ -1,0 +1,89 @@
+- name: Install Dependency
+  apt:
+    name:
+    - curl
+    - tar
+    state: present
+  become: yes
+- name: Download etcd binaries
+  get_url:
+    url: "https://github.com/etcd-io/etcd/releases/download/v{{ etcd_version }}/etcd-v{{ etcd_version }}-linux-amd64.tar.gz"
+    dest: "/tmp/etcd-v{{ etcd_version }}-linux-amd64.tar.gz"
+    mode: 0644
+    validate_certs: no
+- name: Extract etcd binaries
+  unarchive:
+    src: "/tmp/etcd-v{{ etcd_version }}-linux-amd64.tar.gz"
+    dest: /tmp
+    remote_src: yes
+    extra_opts: [--strip-components=1]
+  become: yes
+- name: Copy binaries to executable path
+  copy:
+    src: "/tmp/{{ item }}"
+    remote_src: yes
+    dest: "/usr/local/bin"
+    mode: "0755"
+  loop:
+    - etcd
+    - etcdctl
+    - etcdutl
+- name: Create etcd Data dir
+  file:
+    path: /var/lib/etcd
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: yes
+
+- name: set list
+  set_fact:
+    etcd_nodes_string: []
+
+- name: get node IPs for initial cluster value
+  set_fact:
+    etcd_nodes_string: "{{etcd_nodes_string}},'{{item}}=http://{{ hostvars[item]['ansible_host'] }}:2380'"
+  loop: "{{etcd_nodes}}"
+
+- name: initial cluster formatting
+  set_fact:
+    initial_cluster: "{{ etcd_nodes_string | flatten | join(',')}}"
+
+
+- name: Configure systemd unit for etcd worker
+  copy:
+    dest: /etc/systemd/system/etcd.service
+    content: |
+      [Unit]
+      Description=etcd key-value store (master)
+      After=network.target
+
+      [Service]
+      ExecStart=/usr/local/bin/etcd \
+        --name={{inventory_hostname}} \
+        --initial-advertise-peer-urls=http://{{ansible_host}}:2380 \
+        --listen-peer-urls=http://0.0.0.0:2380 \
+        --listen-client-urls=http://0.0.0.0:2379 \
+        --advertise-client-urls=http://{{ansible_host}}:2379 \
+        --initial-cluster={{initial_cluster}} \
+        --initial-cluster-state=new \
+        --data-dir=/var/lib/etcd
+      Restart=always
+      RestartSec=5
+      LimitNOFILE=40000
+
+      [Install]
+      WantedBy=multi-user.target
+  become: yes
+
+- name: Reload systemd
+  command: systemctl daemon-reload
+  become: yes
+
+- name: Enable and start etcd
+  systemd:
+    name: etcd
+    state: started
+    enabled: yes
+  become: yes

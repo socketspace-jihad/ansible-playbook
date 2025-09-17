@@ -1,0 +1,33 @@
+- name: Download cni tools
+  get_url:
+    url: https://github.com/containernetworking/plugins/releases/download/{{cni_version}}/cni-plugins-linux-{{cpu_arch}}-{{cni_version}}.tgz
+    dest: /tmp
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: CNI Folder
+  file:
+    path: /opt/cni/bin
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Extract
+  unarchive:
+    src: /tmp/cni-plugins-linux-{{cpu_arch}}-{{cni_version}}.tgz
+    dest: /opt/cni/bin
+    remote_src: yes
+    extra_opts: [--strip-components=1]
+
+- name: Add cni bridge network
+  template:
+    src: templates/10-bridge.conf
+    dest: /etc/cni/net.d/10-bridge.conf
+
+- name: restart Containerd
+  systemd:
+    state: restarted
+    enabled: true
+    name: containerd

@@ -1,0 +1,16 @@
+{
+  "CN": "kube-proxy",
+  "key": {"algo":"rsa","size":4096},
+  "hosts":[
+    "127.0.0.1",
+    "192.169.1.4",
+    "10.32.0.1",
+    "kubernetes",
+    "kubernetes.default",
+    "kubernetes.default.svc",
+    "kubernetes.default.svc.cluster",
+    "kubernetes.default.svc.cluster.local"
+  ],
+  "names":[{"C":"ID","L":"","O":"Kubernetes","OU":"Kubernetes","ST":"Bandung"}]
+}
+

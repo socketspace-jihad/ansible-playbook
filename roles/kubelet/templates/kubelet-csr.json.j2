@@ -1,0 +1,10 @@
+{
+  "CN": "system:node:{{inventory_hostname}}",
+  "key": {"algo":"rsa","size":4096},
+  "hosts":[
+    "127.0.0.1",
+    "192.169.1.4",
+    "{{hostvars[inventory_hostname].ansible_host}}"
+  ],
+  "names":[{"C":"ID","L":"","O":"system:nodes","OU":"Kubernetes","ST":"Bandung"}]
+}

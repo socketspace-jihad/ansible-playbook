@@ -1,0 +1,14 @@
+- name: Install kubectl
+  get_url:
+    url: https://dl.k8s.io/{{kubernetes_version}}/bin/linux/{{cpu_arch}}/kubectl
+    dest: /usr/local/bin/kubectl
+    mode: '0755'
+
+- name: Copy kubeconfig
+  copy:
+    src: /etc/kubernetes/config/kubeconfig
+    dest: /root/.kube/config
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0644'

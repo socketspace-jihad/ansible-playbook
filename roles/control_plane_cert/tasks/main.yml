@@ -1,0 +1,17 @@
+- name: Copy admin-csr.json
+  template:
+    src: templates/admin-csr.json
+    dest: /etc/kubernetes/pki/admin-csr.json 
+    owner: root
+    group: root
+    mode: '0644'
+- name: Generate admin cert
+  shell: >
+    cfssl gencert
+    -ca=/etc/kubernetes/pki/ca.pem
+    -ca-key=/etc/kubernetes/pki/ca-key.pem
+    -config=/etc/kubernetes/pki/ca-config.json
+    -profile=kubernetes /etc/kubernetes/pki/admin-csr.json | cfssljson -bare /etc/kubernetes/pki/admin
+  args:
+    creates: /etc/kubernetes/pki/admin.pem
+

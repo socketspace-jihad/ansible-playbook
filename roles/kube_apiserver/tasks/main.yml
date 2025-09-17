@@ -1,0 +1,83 @@
+- name: Copy kube-apiserver.json csr
+  template:
+    src: templates/kube-apiserver-csr.json
+    dest: /etc/kubernetes/pki/kube-apiserver-csr.json
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Generate kube-apiserver Certificate
+  shell: >
+    cfssl gencert
+    -ca=/etc/kubernetes/pki/ca.pem
+    -ca-key=/etc/kubernetes/pki/ca-key.pem
+    -config=/etc/kubernetes/pki/ca-config.json
+    -profile=kubernetes /etc/kubernetes/pki/kube-apiserver-csr.json | cfssljson -bare /etc/kubernetes/pki/kube-apiserver
+  args:
+    creates: /etc/kubernetes/pki/kube-apiserver.pem
+
+- name: Copy sa-csr.json
+  template:
+    src: templates/sa-csr.json
+    dest: /etc/kubernetes/pki/sa-csr.json
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Generate private key for service accounts
+  shell: >
+    cfssl gencert
+    -ca=/etc/kubernetes/pki/ca.pem
+    -ca-key=/etc/kubernetes/pki/ca-key.pem
+    -config=/etc/kubernetes/pki/ca-config.json
+    -profile=kubernetes /etc/kubernetes/pki/sa-csr.json | cfssljson -bare /etc/kubernetes/pki/sa
+  args:
+    creates: /etc/kubernetes/pki/sa-key.pem
+
+- name: Rename generated key & cert to standard sa.key and sa.pub
+  shell: |
+    mv /etc/kubernetes/pki/sa-key.pem /etc/kubernetes/pki/sa.key
+    mv /etc/kubernetes/pki/sa.pem /etc/kubernetes/pki/sa.pub
+  args:
+    creates: /etc/kubernetes/pki/sa.key
+
+- name: Download kube-apiserver binary
+  get_url:
+    url: "https://dl.k8s.io/release/{{ kubernetes_version }}/bin/linux/amd64/kube-apiserver"
+    dest: "{{ kube_bin_dir }}/kube-apiserver"
+    mode: '0755'
+
+- name: Create kube-apiserver systemd unit
+  copy:
+    dest: /etc/systemd/system/kube-apiserver.service
+    content: |
+      [Unit]
+      Description=Kubernetes API Server
+      After=network.target
+
+      [Service]
+      ExecStart=/usr/local/bin/kube-apiserver \
+        --advertise-address=192.169.1.4 \
+        --etcd-servers=http://127.0.0.1:2379 \
+        --service-cluster-ip-range=10.96.0.0/12 \
+        --client-ca-file=/etc/kubernetes/pki/ca.pem \
+        --tls-cert-file=/etc/kubernetes/pki/kube-apiserver.pem \
+        --tls-private-key-file=/etc/kubernetes/pki/kube-apiserver-key.pem \
+        --service-account-key-file=/etc/kubernetes/pki/sa.pub \
+        --service-account-signing-key-file=/etc/kubernetes/pki/sa.key \
+        --service-account-issuer=https://kubernetes.default.svc.cluster.local
+      Restart=always
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+
+- name: Enable and start kube-apiserver
+  systemd:
+    name: kube-apiserver
+    enabled: true
+    state: restarted
+    daemon_reload: true
+  become: yes
+
+

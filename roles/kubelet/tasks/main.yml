@@ -1,0 +1,56 @@
+- name: Copy kubelet-csr.json
+  template:
+    src: templates/kubelet-csr.json.j2
+    dest: /etc/kubernetes/pki/kubelet-csr.json
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Generate Kubelet Certificate
+  shell: >
+    cfssl gencert
+    -ca=/etc/kubernetes/pki/ca.pem
+    -ca-key=/etc/kubernetes/pki/ca-key.pem
+    -config=/etc/kubernetes/pki/ca-config.json
+    -hostname={{inventory_hostname}},127.0.0.1
+    -profile=kubernetes /etc/kubernetes/pki/kubelet-csr.json | cfssljson -bare /etc/kubernetes/pki/kubelet
+  args:
+    creates: /etc/kubernetes/pki/kubelet.pem
+
+- name: Download kubelet binary
+  get_url:
+    url: "https://dl.k8s.io/release/{{ kubernetes_version }}/bin/linux/{{cpu_arch}}/kubelet"
+    dest: "{{ kube_bin_dir }}/kubelet"
+    mode: '0755'
+
+- name: Create kubelet systemd unit
+  copy:
+    dest: /etc/systemd/system/kubelet.service
+    content: |
+      [Unit]
+      Description=Kubelet
+      Documentation=https://kubernetes.io/docs/
+      After=network.target
+
+      [Service]
+      ExecStart={{ kube_bin_dir }}/kubelet \
+        --kubeconfig=/etc/kubernetes/config/kubeconfig \
+        --cluster-dns=10.96.0.10 \
+        --hostname-override={{inventory_hostname | replace('_','-')}} \
+        --v=2
+      Restart=always
+      StartLimitInterval=0
+      RestartSec=10
+
+      [Install]
+      WantedBy=multi-user.target
+
+- name: Enable and start kubelet
+  systemd:
+    name: kubelet
+    enabled: true
+    state: restarted
+    daemon_reload: true
+  become: yes
+
+
